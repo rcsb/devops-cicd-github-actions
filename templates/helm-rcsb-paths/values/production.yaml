@@ -100,13 +100,17 @@ ingress:
   # kubernetes.io/tls-acme: "true"
   hosts:
     - host: example-application.k8s.rcsb.org
+      # no coast: this name can resolve to either cluster, so both request its cert
+      # For a name that resolves to only one cluster (e.g. *.east.k8s.rcsb.org), set
+      # `coast: east` or `coast: west` here so only that cluster requests its cert.
       paths:
         - path: /
           pathType: ImplementationSpecific
-  tls: []
-  #  - secretName: example-application-tls
-  #    hosts:
-  #      - example-application.k8s.rcsb.org
+  # One single-name cert per host in ingress.hosts (secret <host>-tls); the current
+  # ACME provider rejects multi-SAN requests. A host's `coast` is the cluster whose
+  # DNS it resolves to; only that cluster requests its cert (ingress.coast is set by
+  # ArgoCD from the cluster's regionID).
+  tlsPerHost: true
 
 # Define resource limits for your application. Especially important if you enable autoscaling for this Helm chart.
 # Deploy without limits first to test the application performance, then tune afterwards to ensure that autoscaling
